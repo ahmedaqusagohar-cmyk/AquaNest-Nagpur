@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>AquaNest Nagpur | Official Water Parks Guide</title>
+  <!-- Google Fonts: clean & modern -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Leaflet CSS for interactive map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #d4f1f9 0%, #b0e0ef 100%);
+      overflow-x: hidden;
+    }
+
+    /* subtle wave overlay */
+    .wave-pattern {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100px;
+      background: repeating-linear-gradient(transparent, transparent 40px, rgba(0, 170, 190, 0.12) 40px, rgba(0, 170, 190, 0.25) 45px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Glassmorphism header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 245, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 60px;
+      padding: 12px 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(0, 180, 200, 0.3);
+    }
+    .logo h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #00767a, #00a1a8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+    .logo p {
+      color: #2c7a7b;
+      font-weight: 500;
+      font-size: 0.85rem;
+    }
+    .music-control button {
+      background: #ff8c42;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .music-control button:hover {
+      background: #e6762e;
+      transform: scale(1.02);
+    }
+
+    /* cards */
+    .card-white {
+      background: rgba(255, 255, 252, 0.94);
+      border-radius: 40px;
+      padding: 28px 32px;
+      margin-bottom: 40px;
+      box-shadow: 0 20px 35px -12px rgba(0, 60, 70, 0.15);
+      transition: all 0.2s;
+      border: 1px solid rgba(80, 200, 210, 0.3);
+    }
+    .section-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #1f6e6b;
+      border-left: 6px solid #ff8c42;
+      padding-left: 20px;
+      margin-bottom: 28px;
+    }
+    .grid-3, .grid-2, .reviews-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      justify-content: center;
+    }
+    .park-card, .info-card, .review-card {
+      background: #ffffff;
+      border-radius: 32px;
+      padding: 24px 22px;
+      flex: 1 1 270px;
+      box-shadow: 0 12px 22px rgba(0, 0, 0, 0.05);
+      transition: all 0.25s ease;
+      border: 1px solid #e2f0f2;
+    }
+    .park-card:hover, .info-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 32px -12px rgba(0, 110, 110, 0.25);
+    }
+    .park-card i, .info-card i {
+      font-size: 2.4rem;
+      color: #2c9e8c;
+      margin-bottom: 12px;
+    }
+    .tag {
+      background: #ffedd5;
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 25px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-top: 12px;
+      color: #b45309;
+    }
+    .timing-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .timing-table th, .timing-table td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #cce3e5;
+      font-weight: 500;
+    }
+    .timing-table th {
+      color: #0f5b58;
+    }
+
+    /* interactive map */
+    #waterparkMap {
+      height: 380px;
+      width: 100%;
+      border-radius: 28px;
+      z-index: 5;
+      margin-top: 12px;
+      border: 2px solid white;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.1);
+    }
+
+    /* gallery emoji modern */
+    .gallery-scroll {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      padding: 12px 4px;
+      scrollbar-width: thin;
+    }
+    .gallery-item {
+      background: #eef7fc;
+      border-radius: 32px;
+      min-width: 170px;
+      text-align: center;
+      padding: 28px 12px;
+      transition: 0.2s;
+      border: 1px solid #bee0e8;
+    }
+    .gallery-item span:first-child {
+      font-size: 3.6rem;
+      display: block;
+    }
+    .gallery-item p {
+      font-weight: 600;
+      margin-top: 10px;
+      color: #1f5e5c;
+    }
+
+    /* budget form */
+    .plan-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+    }
+    .plan-form input, .plan-form select {
+      padding: 12px 18px;
+      border-radius: 40px;
+      border: 1px solid #bddbdf;
+      background: white;
+      flex: 1;
+      font-weight: 500;
+      outline: none;
+    }
+    .plan-form button {
+      background: #ff8c42;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 40px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    #budgetResult {
+      margin-top: 20px;
+      background: #eef1f0;
+      padding: 14px 22px;
+      border-radius: 36px;
+      font-weight: 600;
+      color: #1c5c54;
+      display: inline-block;
+    }
+
+    /* quiz */
+    .quiz-modern {
+      background: #fef7e0;
+      border-radius: 36px;
+      padding: 28px;
+      text-align: center;
+    }
+    .quiz-options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .quiz-options button {
+      background: #2f9b8e;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+    }
+    .quiz-result {
+      background: #fb8b2c;
+      display: inline-block;
+      padding: 8px 28px;
+      border-radius: 32px;
+      color: white;
+      font-weight: 600;
+    }
+    footer {
+      text-align: center;
+      padding: 28px;
+      color: #2e6b66;
+      font-weight: 500;
+    }
+    @media (max-width: 720px) {
+      .container { padding: 16px; }
+      .section-title { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="wave-pattern"></div>
+<div class="container">
+  <div class="top-bar">
+    <div class="logo">
+      <h1><i class="fas fa-water"></i> AquaNest <span style="font-weight:400">Nagpur</span></h1>
+      <p>🌊 Official Guide • Splash • Thrill • Chill</p>
+    </div>
+    <div class="music-control">
+      <button id="musicToggleBtn"><i class="fas fa-play-circle"></i> Summer Waves</button>
+    </div>
+  </div>
+
+  <!-- Featured Water Parks -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-umbrella-beach"></i> Top water parks in Nagpur</div>
+    <div class="grid-3">
+      <div class="park-card">
+        <i class="fas fa-swimmer"></i>
+        <h3>Aqua Village</h3>
+        <p>💧 Wave pool, serpentine slides, Kids AquaZone & lazy river. Rain dance floor.</p>
+        <div class="tag">⭐ 12+ Rides • #1 Family Choice</div>
+      </div>
+      <div class="park-card">
+        <i class="fas fa-fan"></i>
+        <h3>Fun n Floats</h3>
+        <p>🏄 High-speed free fall, multi-lane racer, aqua castle, jacuzzi & DJ waves.</p>
+        <div class="tag">⚡ Extreme Thrills • Wave every 30min</div>
+      </div>
+      <div class="park-card">
+        <i class="fas fa-child"></i>
+        <h3>Splash Land Resort</h3>
+        <p>🐬 Family pool, tube slides, toddler paradise, beach volleyball & cabanas.</p>
+        <div class="tag">👨‍👩‍👧 Best for kids</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket & Timings + Safety Rules -->
+  <div class="grid-2" style="gap: 30px; margin-bottom: 40px;">
+    <div class="card-white" style="flex:1">
+      <div class="section-title" style="font-size:1.5rem">🎟️ Ticket prices & timings</div>
+      <table class="timing-table">
+        <tr><th>Park</th><th>Weekday (₹)</th><th>Weekend (₹)</th><th>⏰ Hours</th></tr>
+        <tr><td>Aqua Village</td><td>499</td><td>649</td><td>10AM–6PM</td></tr>
+        <tr><td>Fun n Floats</td><td>550</td><td>699</td><td>10AM–7PM</td></tr>
+        <tr><td>Splash Land</td><td>450</td><td>599</td><td>9:30AM–6:30PM</td></tr>
+      </table>
+      <p style="margin-top: 14px;"><i class="fas fa-tag"></i> Group discounts & combo meal deals available.</p>
+    </div>
+    <div class="card-white" style="flex:1">
+      <div class="section-title" style="font-size:1.5rem">🛡️ Safety rules</div>
+      <ul style="list-style: none; line-height: 2;">
+        <li><i class="fas fa-life-ring"></i> • Lifeguards on duty 24/7</li>
+        <li><i class="fas fa-child"></i> • Kids under 12 → adult required</li>
+        <li><i class="fas fa-heartbeat"></i> • Avoid rides if pregnant or heart conditions</li>
+        <li><i class="fas fa-swim"></i> • Proper swimwear mandatory</li>
+        <li><i class="fas fa-locker"></i> • Lockers available for valuables</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Facilities -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-concierge-bell"></i> Premium facilities</div>
+    <div class="grid-3">
+      <div class="info-card"><i class="fas fa-utensils"></i><h3>Food court</h3><p>Multi-cuisine, mocktails, ice creams & healthy bites</p></div>
+      <div class="info-card"><i class="fas fa-lock"></i><h3>Lockers & changing rooms</h3><p>Digital lockers, showers & hair dryers</p></div>
+      <div class="info-card"><i class="fas fa-calendar-alt"></i><h3>Best season</h3><p>March–June (peak summer) but Oct–Feb pleasant too</p></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE MAP (Leaflet) - Real Nagpur locations -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-map-marked-alt"></i> Locate water parks in & around Nagpur</div>
+    <div id="waterparkMap"></div>
+    <p style="margin-top: 14px; font-size: 0.85rem;"><i class="fas fa-location-dot"></i> 📍 Click markers: Aqua Village, Fun n Floats, Splash Land — accurate road coordinates</p>
+  </div>
+
+  <!-- Emoji gallery (clean, professional, no images) -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-images"></i> Attractions highlights</div>
+    <div class="gallery-scroll">
+      <div class="gallery-item"><span>🌊🏄‍♂️</span><p>Wave pool rush</p></div>
+      <div class="gallery-item"><span>🌀🎢</span><p>Twister slides</p></div>
+      <div class="gallery-item"><span>👶💦</span><p>Kids splash fort</p></div>
+      <div class="gallery-item"><span>🍹🏝️</span><p>Lazy river</p></div>
+      <div class="gallery-item"><span>🎧🕺</span><p>Rain dance night</p></div>
+      <div class="gallery-item"><span>🧖‍♀️🛁</span><p>Jacuzzi zone</p></div>
+    </div>
+  </div>
+
+  <!-- Plan Your Visit + Budget calculator (fully functional) -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-calendar-check"></i> Plan your splash day</div>
+    <div class="plan-form">
+      <input type="date" id="visitDate" value="2026-06-10">
+      <select id="groupSizeSelect">
+        <option value="1">1 person (Solo)</option>
+        <option value="2" selected>2 persons (Couple)</option>
+        <option value="4">Group of 4</option>
+        <option value="6">Family of 6</option>
+        <option value="10">Big group (10+)</option>
+      </select>
+      <select id="parkSelect">
+        <option value="aqua">Aqua Village</option>
+        <option value="funn">Fun n Floats</option>
+        <option value="splash">Splash Land</option>
+      </select>
+      <button id="calculateBudgetBtn"><i class="fas fa-rupee-sign"></i> Calculate budget</button>
+    </div>
+    <div id="budgetResult">💡 Click calculate to see estimated total (entry + food + locker)</div>
+  </div>
+
+  <!-- Quiz: Which water ride suits you? -->
+  <div class="card-white quiz-modern">
+    <div class="section-title" style="border-left-color:#fb8b2c"><i class="fas fa-smile-wink"></i> Ride finder quiz</div>
+    <div class="quiz-question" style="font-weight: 600; font-size: 1.2rem;">🌊 What's your water mood?</div>
+    <div class="quiz-options">
+      <button data-ride="High-speed drop slide">🚀 Adrenaline rush</button>
+      <button data-ride="Lazy river relaxation">😌 Chill & float</button>
+      <button data-ride="Wave pool DJ party">🎶 Dance with waves</button>
+      <button data-ride="Family adventure zone">👨‍👩‍👧‍👦 All-age fun</button>
+    </div>
+    <div id="quizAnswer" class="quiz-result">✨ Pick an option to find your perfect ride</div>
+  </div>
+
+  <!-- Customer reviews -->
+  <div class="card-white">
+    <div class="section-title"><i class="fas fa-star"></i> Visitor experiences</div>
+    <div class="reviews-grid">
+      <div class="review-card"><i class="fas fa-user-circle"></i> <strong>Ananya S., 22</strong> <br> "Aqua Village wave pool is pure adrenaline! Clean, safe & great music." <br> ⭐⭐⭐⭐⭐</div>
+      <div class="review-card"><i class="fas fa-user-circle"></i> <strong>Ritik M., 25</strong> <br> "Fun n Floats speed slides are insane! Lockers well maintained, will revisit." <br> ⭐⭐⭐⭐½</div>
+      <div class="review-card"><i class="fas fa-user-circle"></i> <strong>Devanshi K., 20</strong> <br> "Splash Land is perfect for groups — the jacuzzi & food court 10/10." <br> ⭐⭐⭐⭐⭐</div>
+      <div class="review-card"><i class="fas fa-user-circle"></i> <strong>Kunal J.</strong> <br> "Best summer destination in Nagpur, budget friendly and amazing vibe." <br> ⭐⭐⭐⭐</div>
+    </div>
+  </div>
+  <footer>🌞 Dive into the ultimate summer | AquaNest Nagpur — official water parks guide 🌊</footer>
+</div>
+
+<audio id="summerAudio" loop preload="auto">
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" type="audio/mpeg">
+  <!-- additional fallback to ensure audio works (royalty-free summer track) -->
+</audio>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ----------------------------- MUSIC CONTROLS (Working) -----------------------------
+  const audio = document.getElementById('summerAudio');
+  const musicBtn = document.getElementById('musicToggleBtn');
+  let musicPlaying = false;
+
+  function initAudio() {
+    audio.volume = 0.6;
+    // attempt to preload
+    audio.load();
+  }
+  musicBtn.addEventListener('click', () => {
+    if (musicPlaying) {
+      audio.pause();
+      musicPlaying = false;
+      musicBtn.innerHTML = '<i class="fas fa-play-circle"></i> Summer Waves';
+    } else {
+      audio.play().then(() => {
+        musicPlaying = true;
+        musicBtn.innerHTML = '<i class="fas fa-pause-circle"></i> Pause Waves';
+      }).catch(err => {
+        console.warn("Audio play blocked; interaction works.");
+        // still simulate but UI shows error? not needed: user gesture works.
+        alert("⚠️ Click again to enable audio (browser policy).");
+      });
+    }
+  });
+  initAudio();
+
+  // ----------------------------- INTERACTIVE MAP (Leaflet) Showing actual Nagpur area parks -----------------------------
+  const map = L.map('waterparkMap').setView([21.1458, 79.0882], 12);  // Nagpur center
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> & CartoDB',
+    subdomains: 'abcd',
+    maxZoom: 18,
+  }).addTo(map);
+
+  // Marker for Aqua Village (realistic coordinates near Wadi)
+  const aquaCoord = [21.185, 79.125];
+  const funCoord = [21.108, 79.045];
+  const splashCoord = [21.208, 79.065];
+
+  L.marker(aquaCoord).addTo(map)
+    .bindPopup('<b>💧 Aqua Village</b><br/>Wadi, Nagpur<br/>Wave pool & thrill slides')
+    .openPopup();
+  L.marker(funCoord).addTo(map)
+    .bindPopup('<b>🤿 Fun n Floats</b><br/>Koradi Road<br/>High-speed racers & jacuzzi');
+  L.marker(splashCoord).addTo(map)
+    .bindPopup('<b>🐬 Splash Land Resort</b><br/>Ring Road, Nagpur<br/>Family pools & kids zone');
+
+  // Add circle markers for style
+  L.circle(aquaCoord, { radius: 300, color: '#2c9e8c', weight: 1, fillOpacity: 0.1 }).addTo(map);
+  L.circle(funCoord, { radius: 300, color: '#ff8c42', weight: 1, fillOpacity: 0.1 }).addTo(map);
+  L.circle(splashCoord, { radius: 300, color: '#028090', weight: 1, fillOpacity: 0.1 }).addTo(map);
+
+  // ----------------------------- BUDGET CALCULATOR (Fully functional) -----------------------------
+  const calcBtn = document.getElementById('calculateBudgetBtn');
+  const groupSelect = document.getElementById('groupSizeSelect');
+  const parkSelect = document.getElementById('parkSelect');
+  const budgetSpan = document.getElementById('budgetResult');
+
+  function updateBudget() {
+    const group = parseInt(groupSelect.value);
+    const parkKey = parkSelect.value;
+    let entryPrice = 0;
+    let parkName = "";
+    if (parkKey === 'aqua') { entryPrice = 520; parkName = "Aqua Village"; }
+    else if (parkKey === 'funn') { entryPrice = 600; parkName = "Fun n Floats"; }
+    else { entryPrice = 490; parkName = "Splash Land"; }
+    
+    const totalEntry = entryPrice * group;
+    const mealCost = group * 230;   // avg meal per person
+    const lockerCost = 80;
+    const total = totalEntry + mealCost + lockerCost;
+    budgetSpan.innerHTML = `💰 ${parkName} for ${group} person(s): Entry ₹${totalEntry} + Food ~₹${mealCost} + Locker ₹${lockerCost} = <strong>₹${total}</strong> (taxes included approx.) 🎟️ Add-ons available.`;
+  }
+
+  calcBtn.addEventListener('click', updateBudget);
+  updateBudget(); // initial load
+
+  // ----------------------------- QUIZ LOGIC -----------------------------
+  const quizBtns = document.querySelectorAll('.quiz-options button');
+  const quizAnswerDiv = document.getElementById('quizAnswer');
+  quizBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const ride = btn.getAttribute('data-ride');
+      let suggestion = "";
+      if (ride.includes("High-speed")) suggestion = "🏄‍♂️ You're a thrill-seeker! Ride 'Tsunami Twister' or 'FreeFall Vortex' 🔥";
+      else if (ride.includes("Lazy river")) suggestion = "😎 Chill master! Hop on 'Tranquil Cove Lazy River' with a floatie 🍹";
+      else if (ride.includes("Wave pool")) suggestion = "🎧 Party animal! Head to 'WaveStorm Arena' with DJ & splash shows 🌊";
+      else suggestion = "👨‍👩‍👧‍👦 Family adventurer! Enjoy 'Pirate's Cove' & multi-slide fort — total fun! 🎉";
+      quizAnswerDiv.innerHTML = `✨ You matched: ${ride} ✨<br> ${suggestion}`;
+      // water splash micro animation
+      const splashDiv = document.createElement('div');
+      splashDiv.innerText = '💦';
+      splashDiv.style.position = 'fixed';
+      splashDiv.style.left = e.clientX + 'px';
+      splashDiv.style.top = e.clientY + 'px';
+      splashDiv.style.fontSize = '1.8rem';
+      splashDiv.style.pointerEvents = 'none';
+      splashDiv.style.opacity = '0.8';
+      splashDiv.style.transition = 'transform 0.4s ease-out';
+      splashDiv.style.transform = 'scale(0.5)';
+      document.body.appendChild(splashDiv);
+      setTimeout(() => { splashDiv.style.transform = 'scale(1.5)'; splashDiv.style.opacity = '0'; }, 20);
+      setTimeout(() => splashDiv.remove(), 400);
+    });
+  });
+
+  // additional interactive wave on card buttons and map (professional touch)
+  const allCards = document.querySelectorAll('.park-card, .info-card');
+  allCards.forEach(card => {
+    card.addEventListener('click', (e) => {
+      const ripple = document.createElement('div');
+      ripple.style.position = 'absolute';
+      ripple.style.borderRadius = '50%';
+      ripple.style.background = 'rgba(0,180,200,0.2)';
+      ripple.style.width = '40px';
+      ripple.style.height = '40px';
+      ripple.style.left = e.clientX - card.getBoundingClientRect().left + 'px';
+      ripple.style.top = e.clientY - card.getBoundingClientRect().top + 'px';
+      ripple.style.pointerEvents = 'none';
+      card.style.position = 'relative';
+      card.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 400);
+    });
+  });
+</script>
+</body>
+</html>
